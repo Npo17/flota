@@ -3,6 +3,16 @@
 Lo más nuevo va arriba. Cada entrada: fecha, quién (socio y su Claude), qué cambió, por qué y qué quedó pendiente.
 Sirve para que el Claude del otro socio tenga el contexto al día.
 
+## 2026-12-10 (la flota le tira a los tritones y al Kraken) — Cristian + Claude
+
+**Estado: probado y subido. TOCA LA SIMULACIÓN: hay que republicar el servidor (lo hace Nicolás).**
+
+- **Pedido de Cristian:** su flota no le disparaba a los tritones ni al Kraken. Tenía razón: la IA de las escoltas (`iaEscolta`, `fuegoOportunista`) solo miraba barcos. Las balas de las escoltas sí les pegaban a los dos (cuentan para su capitán), pero nadie las tiraba.
+- **Arreglo (`src/juego.js`):** `bichoCercano` elige el tritón vivo o el Kraken asomado (no sumergido ni en buceo) más cercano a tiro. En formación la flota les tira de pasada cuando se les ofrece el costado (`fuegoOportunista`); con la orden "al ataque" va a buscarlos y se pone de costado (`combatir`, igual que con un barco enemigo, mientras estén a menos de 700 del jefe). Al Kraken se le acierta con más ángulo, porque es grande (`cuerpo`). Los bots enemigos no hacen nada de esto.
+- **No vuelven los mosquetes:** Nicolás los sacó el 15/11 porque los jugadores veían "¡Tritón abatido!" sin disparar. Esto es distinto: son cañonazos de los barcos de la flota, se ven salir las balas.
+- **Medido** (6 olas de 4 tritones, el jefe sin disparar): en formación baja cerca de un tercio, al ataque cerca de dos tercios. Contra el Kraken, 40 s con 2 escoltas le sacan unos 400–800 de 12000 de vida; el grueso sigue siendo del jugador. Pruebas nuevas en `probar-sim` (tritones y Kraken, en formación y al ataque, comprobando que el jefe no disparó).
+- `scripts/probar-kraken-red.mjs` estaba roto desde que `red.js` importa `cuenta.js` (que mira `window`): se le puso un `window` vacío.
+
 ## 2026-11-23 (etapa 4, parte de base de datos y servidor; Supabase despierto) — Nicolás + Claude
 
 - **Guerras de clanes en la base de datos** (`supabase/migrations/20261119000000_guerras.sql`, **aplicada**): desafíos directos entre clanes (eligen modo y 3 contra 3 o 5 contra 5; amistosas, sin ELO), evento de fin de semana (sábado 15:00 a domingo 21:00, modo que rota cada semana, inscripción con alineación y "Buscar guerra"), ELO de clanes por temporada (K 40 las primeras 10, después 24) y avisos en el chat del clan. El servidor carga y cierra cada guerra con su clave (`servidor_guerra`, `servidor_guerra_fin`). Probada en una transacción deshecha (17 comprobaciones).

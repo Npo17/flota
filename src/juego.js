@@ -963,7 +963,7 @@ function esquivarIslas(j, b) {
   return false;
 }
 
-function combatir(j, b, obj, dist) {
+function combatir(j, b, obj, dist, cuerpo = 0) {
   const s = b.stats;
   const rumbo = Math.atan2(obj.y - b.y, obj.x - b.x);
   if (dist > s.alcance * 0.85) {
@@ -977,10 +977,28 @@ function combatir(j, b, obj, dist) {
   }
   // ¿lo tengo de costado y a tiro?
   const rel = difAng(rumbo, b.a);
+  const tol = Math.max(0.4, Math.atan2(cuerpo, dist)); // un blanco grande (el Kraken) se acierta con más ángulo
   if (dist < s.alcance * 0.95) {
-    if (Math.abs(rel - Math.PI / 2) < 0.4) disparar(j, b, 1);
-    if (Math.abs(rel + Math.PI / 2) < 0.4) disparar(j, b, -1);
+    if (Math.abs(rel - Math.PI / 2) < tol) disparar(j, b, 1);
+    if (Math.abs(rel + Math.PI / 2) < tol) disparar(j, b, -1);
   }
+}
+
+// Los bichos del mar a los que le tira la flota (Cristian, 10/12/2026): el tritón vivo o el Kraken asomado más cercano a "radio".
+// Devuelve { o, d, cuerpo }: o tiene x e y; cuerpo es el radio del blanco (0 para un tritón).
+function bichoCercano(j, b, radio) {
+  let mejor = null, mejorD = radio;
+  for (const tr of j.tritones) {
+    if (tr.muerto) continue;
+    const d = Math.hypot(tr.x - b.x, tr.y - b.y);
+    if (d < mejorD) { mejor = { o: tr, d, cuerpo: 0 }; mejorD = d; }
+  }
+  const k = j.kraken;
+  if (k && krakenAlAlcance(j, k.x, k.y)) { // asomado, vivo y sin sumergirse: si no, las balas pasan de largo
+    const d = Math.hypot(k.x - b.x, k.y - b.y);
+    if (d - KRAKEN.cuerpo < mejorD) { mejor = { o: k, d, cuerpo: KRAKEN.cuerpo }; mejorD = d - KRAKEN.cuerpo; }
+  }
+  return mejor;
 }
 
 // El barco rival más cercano. soloBots: para las escoltas en formación que no deben provocar a otros jugadores.
@@ -1084,11 +1102,12 @@ function iaEnemigo(j, b, dt) {
 
 // Dispara si justo tiene un rival de costado y a tiro, sin maniobrar
 function fuegoOportunista(j, b) {
-  const en = masCercano(j, b, b.stats.alcance * 0.95);
+  const en = masCercano(j, b, b.stats.alcance * 0.95) || (b.cap ? bichoCercano(j, b, b.stats.alcance * 0.95) : null);
   if (!en) return;
   const rel = difAng(Math.atan2(en.o.y - b.y, en.o.x - b.x), b.a);
-  if (Math.abs(rel - Math.PI / 2) < 0.45) disparar(j, b, 1);
-  if (Math.abs(rel + Math.PI / 2) < 0.45) disparar(j, b, -1);
+  const tol = Math.max(0.45, Math.atan2(en.cuerpo || 0, en.d));
+  if (Math.abs(rel - Math.PI / 2) < tol) disparar(j, b, 1);
+  if (Math.abs(rel + Math.PI / 2) < tol) disparar(j, b, -1);
 }
 
 // Formaciones de la flota (los barcos que capturaste): dónde va cada uno respecto del tuyo. k = 0, 1, 2… es el número del barco;
@@ -1124,8 +1143,12 @@ function iaEscolta(j, b, dt) {
   if (bloqueado(j, b, dt)) return;
   const sana = b.vida > b.stats.vidaMax * 0.3;
   const enemigo = cap.ordenFlota === 'ataque' && sana ? masCercano(j, b, 520) : null;
+  // al ataque la flota también va por los tritones y el Kraken que andan cerca del jefe (en formación les tira de pasada)
+  const bicho = !enemigo && cap.ordenFlota === 'ataque' && sana ? bichoCercano(j, b, 520) : null;
   if (enemigo && Math.hypot(enemigo.o.x - lider.x, enemigo.o.y - lider.y) < 700) {
     combatir(j, b, enemigo.o, enemigo.d);
+  } else if (bicho && Math.hypot(bicho.o.x - lider.x, bicho.o.y - lider.y) - bicho.cuerpo < 700) {
+    combatir(j, b, bicho.o, bicho.d, bicho.cuerpo);
   } else {
     const escoltas = j.barcos.filter((x) => x.cap === cap && x.bando === 'escolta' && !x.hundiendo);
     const oro = cofreParaEscolta(j, b, lider, escoltas);

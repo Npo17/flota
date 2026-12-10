@@ -2,6 +2,7 @@
 import { crearMundo } from '../src/mundo.js';
 import { crearPartida, crearMar, agregarCapitan, quitarCapitan, actualizar, avanzar, atracar, rindeViento, vientoEn, FORMACIONES } from '../src/juego.js';
 import { MAPAS } from '../src/mapas.js';
+import { KRAKEN } from '../src/config.js';
 
 const diseno = { faccion: 'espanoles', casco: 'bergantin', velas: 'latinas', canones: 6, municion: 'redonda', trip: 'moderada' };
 // con equipos por civilización, un bot español sería aliado: en las pruebas los bots son de otra civilización
@@ -472,6 +473,44 @@ for (const abordo of [true, false]) {
     yb.vida = Math.max(yb.vida, 10); tb += 1 / 60;
   }
   ok(tb < 20, `remolino: una balandra sin gente y con el casco roto no pudo salir en ${tb.toFixed(0)} s`);
+}
+{
+  // la flota le tira a los tritones y al Kraken sin que el jefe dispare (Cristian, 10/12/2026): en formación, de pasada si se
+  // les ofrece el costado; al ataque, yendo a buscarlos
+  const KR = KRAKEN;
+  const armar = (orden) => {
+    const k = rivales(crearPartida(crearMundo('malta'), diseno, 100)), yo = k.jugador;
+    const flota = k.barcos.filter((b) => b.bando === 'enemigo').slice(0, 2);
+    k.barcos = [yo, ...flota]; k.enemigosVivos = 0; k.proxConvoy = 1e9; k.mundo.islas = k.mundo.islas.filter((i) => i.tipo === 'puerto'); k.mundo.remolinos = []; k.yo.proxTritones = 1e9;
+    yo.x = 3000; yo.y = 5200; yo.a = Math.PI / 2; yo.v = 0; yo.trip = yo.stats.tripMax; yo.vida = 1e6;
+    k.ordenFlota = orden;
+    flota.forEach((b, n) => { b.bando = 'escolta'; b.cap = k.yo; b.ia = { estado: 'sigue' }; b.x = 2900 + n * 200; b.y = 4900; b.a = Math.PI / 2; b.v = 0; b.vida = 1e6; });
+    return { k, yo, flota };
+  };
+  const paso = (k, yo, seg) => { for (let i = 0; i < 60 * seg; i++) { yo.v = 0; actualizar(k, 1 / 60, { quieto: true }); } };
+  for (const [orden, minimo] of [['formacion', 4], ['ataque', 10]]) {
+    let abatidos = 0, total = 0, jefeDisparo = false;
+    for (let ola = 0; ola < 6; ola++) {
+      const { k, yo } = armar(orden);
+      paso(k, yo, 3);
+      const tr = [0, 1, 2, 3].map((n) => { const d = 420 + ((n * 37 + ola * 53) % 140); return { x: yo.x + Math.cos(n * 1.6 + ola) * d, y: yo.y + Math.sin(n * 1.6 + ola) * d, a: 0, t: 0, muerto: false }; });
+      k.tritones = [...tr];
+      for (let i = 0; i < 60 * 12 && k.tritones.length; i++) { yo.v = 0; actualizar(k, 1 / 60, { quieto: true }); if (yo.recarga['-1'] > 0 || yo.recarga['1'] > 0) jefeDisparo = true; }
+      abatidos += tr.filter((t) => t.muerto).length; total += tr.length;
+    }
+    ok(!jefeDisparo, `flota vs tritones (${orden}): el jefe disparó, la prueba no mide a la flota`);
+    ok(abatidos >= minimo * total / 24, `flota vs tritones (${orden}): bajó solo ${abatidos} de ${total}`);
+  }
+  for (const orden of ['formacion', 'ataque']) {
+    const { k, yo } = armar(orden);
+    paso(k, yo, 8); // que la flota se acomode antes de que aparezca
+    k.yo.marcasTesoro = KR.marcas; actualizar(k, 1 / 60, {});
+    const kr = k.kraken; kr.emerge = 1; kr.x = yo.x + 340; kr.y = yo.y; kr.invocador = null;
+    const v0 = kr.vida; let jefeDisparo = false;
+    for (let i = 0; i < 60 * 40; i++) { yo.v = 0; yo.x = 3000; yo.y = 5200; kr.prox = 1e9; actualizar(k, 1 / 60, { quieto: true }); if (yo.recarga['-1'] > 0 || yo.recarga['1'] > 0) jefeDisparo = true; }
+    ok(!jefeDisparo, `flota vs Kraken (${orden}): el jefe disparó, la prueba no mide a la flota`);
+    ok(v0 - kr.vida >= 150, `flota vs Kraken (${orden}): le sacó solo ${Math.round(v0 - kr.vida)} de vida en 40 s`);
+  }
 }
 console.log(fallas ? `${fallas} fallas` : 'todo bien');
 process.exit(fallas ? 1 : 0);

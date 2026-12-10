@@ -2,6 +2,7 @@
 // el cliente (src/red.js) tiene que ver lo mismo: el Kraken en el mismo lugar, con la misma vida, y la zona donde la puso el servidor.
 // Uso: node scripts/probar-kraken-red.mjs
 globalThis.location = { search: '' };
+globalThis.window = {}; // src/cuenta.js (que carga red.js) mira window.supabase
 const { Mar } = await import('../servidor/worker.js');
 const { KRAKEN } = await import('../src/config.js');
 const mar = new Mar(null, null);
