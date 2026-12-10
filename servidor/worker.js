@@ -51,7 +51,7 @@ function reglasDeGuerra(k) {
 // Cada mar es un Durable Object aparte: 'mar-1' es el de todos, 'sala-XXXX' es una sala (con amigos o pública)
 // y 'salas' lleva la lista de salas públicas abiertas.
 export default {
-  // Una vez por día (reloj de Cloudflare, ver wrangler.toml): una consulta chica a Supabase para que el proyecto gratis no
+  // Cada 6 horas (reloj de Cloudflare, ver wrangler.toml; también lo hace .github/workflows/despertar-supabase.yml): una consulta chica a Supabase para que el proyecto gratis no
   // se pause por "inactividad" (lo pausa a los 7 días sin uso; pasó el 23/11/2026 y se cayeron cuentas, tabla y clanes).
   async scheduled(evento, env, ctx) {
     ctx.waitUntil(fetch(SB_URL + '/rest/v1/perfiles?select=id&limit=1', { headers: { apikey: SB_PUBLICA } })

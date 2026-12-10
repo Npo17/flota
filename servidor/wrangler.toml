@@ -12,6 +12,6 @@ class_name = "Mar"
 tag = "v1"
 new_sqlite_classes = ["Mar"]
 
-# Una vez por día, a las 9:00 de Argentina: mantiene despierto a Supabase (ver scheduled en worker.js)
+# Cada 6 horas: mantiene despierto a Supabase (ver scheduled en worker.js). Una vez por día no alcanzó: se pausó igual el 10/12/2026
 [triggers]
-crons = ["0 12 * * *"]
+crons = ["0 */6 * * *"]

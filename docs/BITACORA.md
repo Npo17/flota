@@ -3,6 +3,11 @@
 Lo más nuevo va arriba. Cada entrada: fecha, quién (socio y su Claude), qué cambió, por qué y qué quedó pendiente.
 Sirve para que el Claude del otro socio tenga el contexto al día.
 
+## 2026-12-10 (Supabase se volvió a pausar) — Nicolás + Claude
+
+- Un tester en EE. UU. no podía entrar con Google: no era el país, la base de datos estaba pausada otra vez (nadie podía entrar). Se reactivó desde el panel.
+- El aviso diario del servidor funciona (probado con `wrangler dev --test-scheduled`: Supabase contesta 200), pero no evitó la pausa. Ahora corre cada 6 horas, y hay un respaldo independiente de Cloudflare: `.github/workflows/despertar-supabase.yml` consulta dos veces por día (perfiles y el ranking semanal) con la clave pública.
+- Si igual se pausa, la salida segura es el plan Pro de Supabase.
 ## 2026-12-10 (la flota le tira a los tritones y al Kraken) — Cristian + Claude
 
 **Estado: probado y subido. TOCA LA SIMULACIÓN: hay que republicar el servidor (lo hace Nicolás).**

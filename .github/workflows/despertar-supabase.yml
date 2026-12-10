@@ -1,0 +1,16 @@
+# Mantiene despierta la base de datos (Supabase gratis se pausa a los 7 días sin uso y entonces nadie puede entrar con Google).
+# Es el respaldo del reloj del servidor (servidor/worker.js, "scheduled"): dos consultas chicas por día desde GitHub.
+# La clave que usa es la pública del juego (la misma que está en src/cuenta.js), no es un secreto.
+name: Despertar Supabase
+on:
+  schedule:
+    - cron: '17 3,15 * * *'
+  workflow_dispatch:
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta chica a la base de datos
+        run: |
+          curl -sS -o /dev/null -w "perfiles: %{http_code}\n" "https://iaglglmtemuohfhcingu.supabase.co/rest/v1/perfiles?select=id&limit=1" -H "apikey: sb_publishable_xfHdoqpl4fo92C4I8vk-Wg_mU1nSwxA"
+          curl -sS -o /dev/null -w "ranking: %{http_code}\n" -X POST "https://iaglglmtemuohfhcingu.supabase.co/rest/v1/rpc/ranking_saqueadores" -H "apikey: sb_publishable_xfHdoqpl4fo92C4I8vk-Wg_mU1nSwxA" -H "Content-Type: application/json" -d '{"p_dias":7}'
